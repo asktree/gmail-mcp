@@ -389,6 +389,28 @@ export const makeMcpServer = (inboxes: [Inbox, ...Inbox[]], multi: boolean) => {
   );
 
   server.registerTool(
+    "watch_inbox",
+    {
+      description:
+        "Start (or renew) Gmail push notifications for this inbox to a Cloud Pub/Sub topic " +
+        "(projects/<project>/topics/<topic>). Gmail then publishes the new historyId on each mailbox change. " +
+        "A watch expires after 7 days: call it again at least once a day to keep it alive.",
+      inputSchema: {
+        topic_name: z.string().regex(/^projects\/[^/]+\/topics\/[^/]+$/),
+        label_ids: z.array(z.string()).default(["INBOX"]).describe("Only changes to these labels notify"),
+      },
+      annotations: { idempotentHint: true },
+    },
+    async ({ topic_name, label_ids }) => {
+      const { data } = await mailbox.users.watch({
+        userId,
+        requestBody: { topicName: topic_name, labelIds: label_ids, labelFilterBehavior: "include" },
+      });
+      return json({ history_id: data.historyId, expiration: data.expiration });
+    },
+  );
+
+  server.registerTool(
     "trash_thread",
     {
       description: "Move a thread to Trash (recoverable for 30 days).",

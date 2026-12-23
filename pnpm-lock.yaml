@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@googleapis/calendar':
+        specifier: ^20.2.0
+        version: 20.2.0
       '@googleapis/gmail':
         specifier: ^22.0.1
         version: 22.0.1
@@ -250,6 +253,10 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@googleapis/calendar@20.2.0':
+    resolution: {integrity: sha512-w5z+D0z3RlikxjT311ykEcWQpPFN5CJPbA8QkISGIPfA8D2tbyFoFYLBwXZQwq8u+twZdpp1FnboSiLY/bjLcA==}
+    engines: {node: '>=22.0.0'}
 
   '@googleapis/gmail@22.0.1':
     resolution: {integrity: sha512-v/RGUAWmYQQWLivB/tUcoecxC4ortqvtfzaRloUfcv6hogMyenq8HxdJDShFtSEGVF4of+H+b4xiL6yBlxcTmA==}
@@ -995,6 +1002,12 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@googleapis/calendar@20.2.0':
+    dependencies:
+      googleapis-common: 9.1.0
+    transitivePeerDependencies:
+      - supports-color
 
   '@googleapis/gmail@22.0.1':
     dependencies:

@@ -8,7 +8,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Mailbox } from "../auth/google.js";
+import type { Calendar, Mailbox } from "../auth/google.js";
+import { registerCalendarTools } from "../calendar/tools.js";
 import {
   attachmentParts,
   authInfo,
@@ -36,7 +37,7 @@ const isTextual = (mime: string) =>
   mime.startsWith("text/") || ["application/json", "application/xml", "application/csv"].includes(mime);
 
 /** One inbox a server can reach. */
-export type Inbox = { email: string; note?: string; mailbox: Mailbox; canSend: boolean };
+export type Inbox = { email: string; note?: string; mailbox: Mailbox; calendar: Calendar; canSend: boolean };
 
 const label = ({ email, note }: Inbox) => (note ? `${email} (${note})` : email);
 
@@ -50,7 +51,7 @@ export const makeMcpServer = (inboxes: [Inbox, ...Inbox[]], multi: boolean) => {
   const server = new McpServer(
     { name: "gmail", version: "1.0.0" },
     {
-      instructions: `Gmail for ${accounts}.${multi ? " Pass `account` to pick the inbox." : ""} Search uses Gmail query syntax (from:, is:unread, newer_than:7d, label:, has:attachment).`,
+      instructions: `Gmail and Google Calendar for ${accounts}.${multi ? " Pass `account` to pick the inbox." : ""} Search uses Gmail query syntax (from:, is:unread, newer_than:7d, label:, has:attachment). Calendar tools use calendar_id "primary" for the account's main calendar.`,
     },
   );
 
@@ -88,6 +89,8 @@ export const makeMcpServer = (inboxes: [Inbox, ...Inbox[]], multi: boolean) => {
     );
   }) as typeof registerTool;
   const userId = "me";
+
+  registerCalendarTools(server, () => (current.getStore() ?? inboxes[0]).calendar);
 
   // ## Helpers
 

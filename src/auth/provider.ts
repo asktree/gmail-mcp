@@ -242,7 +242,7 @@ a.btn{display:inline-block;padding:.55rem 1rem;border-radius:8px;text-decoration
 a.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 </style></head><body><main>
 <h1>Connect Gmail inboxes</h1>
-<p>Sign in to each Gmail account this connector should reach, then press Done.</p>
+<p>Sign in to each Gmail account this connector should reach, then press Done. Tick the Calendar box on Google's screen to give the calendar tools access too.</p>
 ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
 <ul>${accounts.length ? accounts.map((a) => `<li>${escapeHtml(a.email)}</li>`).join("") : "<li>No accounts yet.</li>"}</ul>
 <a class="btn${accounts.length ? "" : " primary"}" href="${escapeHtml(addUrl)}">Add a Gmail account</a>

@@ -123,6 +123,7 @@ const serveMcp: express.RequestHandler = async (req, res) => {
     email,
     note: config.noteFor(email),
     mailbox: google.mailbox(googleRefreshToken),
+    calendar: google.calendar(googleRefreshToken),
     // v1 keeps send for its one account; v2 sends only from SEND_EMAILS.
     canSend: !multi || config.canSend(email),
   })) as [Inbox, ...Inbox[]];

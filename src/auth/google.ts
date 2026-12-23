@@ -6,12 +6,20 @@
  * account they pick is the inbox that connector gets.
  */
 
+import { calendar } from "@googleapis/calendar";
 import { gmail } from "@googleapis/gmail";
 import { OAuth2Client } from "google-auth-library";
 import type { Config } from "../config.js";
 
 /** Read, send, label and trash mail. Deliberately not full `mail.google.com` (permanent delete). */
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+
+/**
+ * Read and edit the account's calendars. Optional: Google shows it as its own
+ * checkbox, and accounts that skip it (or signed in before it was asked for)
+ * still get Gmail. Calendar tools then say to reconnect.
+ */
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
 export const CALLBACK_PATH = "/oauth/google/callback";
 
@@ -28,7 +36,8 @@ export const makeGoogle = (config: Config) => {
     client().generateAuthUrl({
       access_type: "offline",
       prompt: "consent select_account",
-      scope: [GMAIL_SCOPE],
+      scope: [GMAIL_SCOPE, CALENDAR_SCOPE],
+      include_granted_scopes: true,
       state,
     });
 
@@ -52,19 +61,37 @@ export const makeGoogle = (config: Config) => {
    * One authed Gmail client per refresh token, so Google access tokens get
    * cached and refreshed in memory instead of minted on every tool call.
    */
-  const cache = new Map<string, ReturnType<typeof gmail>>();
-
-  const mailbox = (refreshToken: string) => {
-    const hit = cache.get(refreshToken);
+  const auths = new Map<string, OAuth2Client>();
+  const authFor = (refreshToken: string) => {
+    const hit = auths.get(refreshToken);
     if (hit) return hit;
     const auth = client();
     auth.setCredentials({ refresh_token: refreshToken });
-    const api = gmail({ version: "v1", auth });
-    cache.set(refreshToken, api);
+    auths.set(refreshToken, auth);
+    return auth;
+  };
+
+  const mailboxes = new Map<string, ReturnType<typeof gmail>>();
+  const mailbox = (refreshToken: string) => {
+    const hit = mailboxes.get(refreshToken);
+    if (hit) return hit;
+    const api = gmail({ version: "v1", auth: authFor(refreshToken) });
+    mailboxes.set(refreshToken, api);
     return api;
   };
 
-  return { authUrl, exchange, mailbox };
+  /** Same OAuth client as the mailbox, so both share one access token. */
+  const calendars = new Map<string, ReturnType<typeof calendar>>();
+  const calendarFor = (refreshToken: string) => {
+    const hit = calendars.get(refreshToken);
+    if (hit) return hit;
+    const api = calendar({ version: "v3", auth: authFor(refreshToken) });
+    calendars.set(refreshToken, api);
+    return api;
+  };
+
+  return { authUrl, exchange, mailbox, calendar: calendarFor };
 };
 
 export type Mailbox = ReturnType<Google["mailbox"]>;
+export type Calendar = ReturnType<Google["calendar"]>;

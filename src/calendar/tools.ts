@@ -93,6 +93,13 @@ const brief = (e: any) => ({
   attendees: e.attendees?.map((a: { email?: string; responseStatus?: string }) => `${a.email} (${a.responseStatus})`),
   organizer: e.organizer?.email,
   hangout_link: e.hangoutLink,
+  all_day: Boolean(e.start?.date),
+  my_response: e.attendees?.find((a: { self?: boolean }) => a.self)?.responseStatus,
+  video_link:
+    e.hangoutLink ??
+    e.conferenceData?.entryPoints?.find((p: { entryPointType?: string }) => p.entryPointType === "video")?.uri,
+  reminders: e.reminders,
+  transparency: e.transparency,
 });
 
 export const registerCalendarTools = (server: McpServer, calendar: () => Calendar) => {
